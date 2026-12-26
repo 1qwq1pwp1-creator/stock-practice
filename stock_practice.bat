@@ -5,9 +5,9 @@ exit /b
 #PS#
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$Version = '1.1'
+$Version = '1.2'
 # 自動更新網址：填你自己放新版 stock_practice.bat 的 https 直接下載網址，空白代表不檢查
-$UpdateUrl = ''
+$UpdateUrl = 'https://raw.githubusercontent.com/1qwq1pwp1-creator/stock-practice/main/stock_practice.bat'
 try {
   $dir = Split-Path $env:APP
   $ico = Join-Path $dir 'stock_icon.ico'
