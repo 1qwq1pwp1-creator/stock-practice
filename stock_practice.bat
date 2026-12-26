@@ -5,7 +5,7 @@ exit /b
 #PS#
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$Version = '1.3'
+$Version = '1.4'
 # 自動更新網址：填你自己放新版 stock_practice.bat 的 https 直接下載網址，空白代表不檢查
 $UpdateUrl = 'https://raw.githubusercontent.com/1qwq1pwp1-creator/stock-practice/main/stock_practice.bat'
 try {
@@ -16,21 +16,26 @@ try {
   $sc = (New-Object -ComObject WScript.Shell).CreateShortcut($lnk)
   $sc.TargetPath = $env:APP; $sc.WorkingDirectory = $dir; $sc.IconLocation = $ico; $sc.WindowStyle = 7; $sc.Save()
 } catch { }
-if ($UpdateUrl -like 'https://*') {
+function Check-Update($manual) {
   try {
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     $wc = New-Object Net.WebClient; $wc.Encoding = [Text.Encoding]::UTF8
     $new = $wc.DownloadString($UpdateUrl).TrimStart([char]0xFEFF) -replace "`r?`n", "`r`n"
-    if ($new.StartsWith('@echo off') -and $new -match ('(?m)^#P' + 'S#') -and $new -match "(?m)^\`$Version = '([\d.]+)'") {
-      $v = $Matches[1]
-      if ([version]$v -gt [version]$Version -and [Windows.Forms.MessageBox]::Show("有新版本 $v，要更新嗎？", '更新', 'YesNo') -eq 'Yes') {
-        [IO.File]::WriteAllText($env:APP, $new, (New-Object Text.UTF8Encoding($false)))
-        Start-Process $env:APP -WindowStyle Minimized
-        return
-      }
+    if (-not ($new.StartsWith('@echo off') -and $new -match ('(?m)^#P' + 'S#') -and $new -match "(?m)^\`$Version = '([\d.]+)'")) { throw '下載到的不是正確的程式檔' }
+    $v = $Matches[1]
+    if ([version]$v -le [version]$Version) {
+      if ($manual) { $null = [Windows.Forms.MessageBox]::Show("目前版本 $Version，GitHub 版本 $v，沒有更新的版本。", '檢查更新') }
+    } elseif ([Windows.Forms.MessageBox]::Show("有新版本 $v（目前 $Version），要更新嗎？", '更新', 'YesNo') -eq 'Yes') {
+      [IO.File]::WriteAllText($env:APP, $new, (New-Object Text.UTF8Encoding($false)))
+      Start-Process $env:APP -WindowStyle Minimized
+      return $true
     }
-  } catch { }
+  } catch {
+    if ($manual) { $null = [Windows.Forms.MessageBox]::Show("檢查失敗：$($_.Exception.Message)", '檢查更新') }
+  }
+  return $false
 }
+if (Check-Update $false) { return }
 try {
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $SavePath = Join-Path (Split-Path $env:APP) 'stock_save_win.json'
@@ -188,6 +193,12 @@ function Show-Lessons {
 }
 $bl = Add Button 342 195 110 32 '新手教學'
 $bl.Add_Click({ Show-Lessons })
+$form.ClientSize = '520,600'
+$form.Text = "股票模擬練習 $Version"
+$ver = Add Label 270 567 120 24 "版本 $Version"
+$ver.TextAlign = 'MiddleRight'
+$bu = Add Button 398 563 110 30 '檢查更新'
+$bu.Add_Click({ if (Check-Update $true) { $form.Close() } })
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 15000; $timer.Add_Tick({ Update-Quote })
 $form.Add_Shown({ Update-Quote; $timer.Start() })
