@@ -5,7 +5,7 @@ exit /b
 #PS#
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-$Version = '1.2'
+$Version = '1.3'
 # 自動更新網址：填你自己放新版 stock_practice.bat 的 https 直接下載網址，空白代表不檢查
 $UpdateUrl = 'https://raw.githubusercontent.com/1qwq1pwp1-creator/stock-practice/main/stock_practice.bat'
 try {
@@ -133,6 +133,61 @@ function Trade($buy) {
 $bq.Add_Click({ Update-Quote })
 $bb.Add_Click({ Trade $true })
 $bs.Add_Click({ Trade $false })
+$Lessons = @(
+ @{ t='1. 股票是什麼'; u='https://www.youtube.com/watch?v=wC_UNbvLDxY'; b=@'
+公司把所有權切成很多小份，一份就是一股。買了股票，你就是公司的小股東。
+台股 1 張 = 1,000 股，錢不多可以買不到 1 張的「零股」。
+賺錢方式有兩種：股價上漲後賣掉（價差），或公司分配股利。
+股價也會下跌，本金可能虧損。
+'@ },
+ @{ t='2. 看懂股價畫面'; u='https://www.youtube.com/watch?v=QgfgCtbx4p4'; b=@'
+台股紅色代表漲，綠色代表跌。
+例：2,120　+55，表示現在 2,120 元，比前一個交易日收盤多 55 元。
+所以昨收是 2,120 - 55 = 2,065 元。
+1 股 2,120 元，買 1 張要約 212 萬元；買 10 股約 2 萬 1 千元。
+成交量：有多少股票換手。大盤：整個市場的漲跌指標。
+'@ },
+ @{ t='3. 看懂 K 線'; u=''; b=@'
+一根 K 線記錄一段時間的四個價格：開盤、最高、最低、收盤。
+中間的粗柱是「實體」，上下的細線是「影線」。
+紅 K：收盤比開盤高。綠（黑）K：收盤比開盤低。
+上影線頂端是最高價，下影線底端是最低價。
+注意：紅 K 是和開盤比，不一定代表比昨天漲。K 線不能保證預測未來。
+'@ },
+ @{ t='4. 怎麼買賣和費用'; u='https://www.youtube.com/watch?v=-ueAaGPSVzw'; b=@'
+先到券商開證券戶和交割銀行戶。一般盤中交易時間是 9:00 到 13:30。
+成交後第二個營業日扣款（T+2），錢不夠會違約交割。
+手續費上限 0.1425%，買賣都收；賣出股票另收 0.3% 證交稅。
+'@ },
+ @{ t='5. 新手先記住'; u=''; b=@'
+只用短期用不到的閒錢，不要借錢買。
+不要把錢全部押在一檔。
+買之前先寫下理由，以及什麼情況要賣。
+別人報的明牌要自己查證，保證獲利的通常是詐騙。
+先用這個程式模擬練習。
+'@ }
+)
+function Show-Lessons {
+  $w = New-Object Windows.Forms.Form
+  $w.Text = '新手教學'; $w.ClientSize = '660,420'; $w.StartPosition = 'CenterParent'; $w.Font = $form.Font
+  $list = New-Object Windows.Forms.ListBox; $list.SetBounds(10, 10, 180, 400)
+  $text = New-Object Windows.Forms.TextBox; $text.SetBounds(200, 10, 450, 355)
+  $text.Multiline = $true; $text.ReadOnly = $true; $text.ScrollBars = 'Vertical'
+  $text.Font = New-Object Drawing.Font('Microsoft JhengHei UI', 12)
+  $video = New-Object Windows.Forms.Button; $video.SetBounds(200, 375, 160, 35); $video.Text = '看這課的影片'
+  foreach ($l in $Lessons) { $null = $list.Items.Add($l.t) }
+  $list.Add_SelectedIndexChanged({
+    $l = $Lessons[$list.SelectedIndex]
+    $text.Text = $l.b -replace "`r?`n", "`r`n"
+    $video.Enabled = [bool]$l.u
+  })
+  $video.Add_Click({ Start-Process $Lessons[$list.SelectedIndex].u })
+  $w.Controls.AddRange(@($list, $text, $video))
+  $list.SelectedIndex = 0
+  $null = $w.ShowDialog($form)
+}
+$bl = Add Button 342 195 110 32 '新手教學'
+$bl.Add_Click({ Show-Lessons })
 $timer = New-Object Windows.Forms.Timer
 $timer.Interval = 15000; $timer.Add_Tick({ Update-Quote })
 $form.Add_Shown({ Update-Quote; $timer.Start() })
